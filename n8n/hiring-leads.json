@@ -1,0 +1,408 @@
+{
+  "name": "Email companies that are newly hiring for a role from career pages with Apify",
+  "nodes": [
+    {
+      "id": "n0",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "### How it works\n\nFor sales teams, agencies and recruiters who want to know which companies just started hiring for a role. You don't need a list of companies.\n\n1. Runs every weekday at 8 AM.\n2. Searches the 1,000 biggest companies in a list of 31,000+ career pages for the job titles and places you choose.\n3. Keeps only jobs it hasn't sent you before and groups them by company.\n4. Saves each company to an n8n data table and emails you one short list. No new jobs means no email.\n\n### Setup\n\n1. Create a free Apify account and copy your API token.\n2. In **Find new jobs**, add a **Bearer Auth** credential with that token.\n3. In **Email the list**, add your **SMTP** credential.\n4. Open **Settings** and fill in job titles, places and your email address.\n5. Run it once by hand, then publish it.\n\n**Cost:** the template is free. Apify charges about $2 per 1,000 jobs, so 50 jobs cost about $0.10. **maxSpendUsd** caps each run.\n\n**Limits:** a search takes 1 to 3 minutes. If Apify returns an error, the run stops there and nothing is saved or sent.\n\n### Customization\n\n- Raise **maxJobs** for longer lists.\n- Replace the email with Gmail, Slack or your CRM.\n\n*Made by Rowlark, who also makes the Apify scraper used here.*",
+        "width": 460,
+        "height": 640
+      }
+    },
+    {
+      "id": "n1",
+      "name": "Section: search",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "content": "## Choose what to look for\nEdit **Settings** only. The table is created for you on the first run.",
+        "width": 640,
+        "height": 380,
+        "color": 7
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Section: collect",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        0
+      ],
+      "parameters": {
+        "content": "## Find new jobs\nSearches the career pages, then puts each company's jobs together.",
+        "width": 420,
+        "height": 380,
+        "color": 7
+      }
+    },
+    {
+      "id": "n3",
+      "name": "Section: deliver",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        0
+      ],
+      "parameters": {
+        "content": "## Save and send\nOne row per company, then one email for the whole run.",
+        "width": 640,
+        "height": 380,
+        "color": 7
+      }
+    },
+    {
+      "id": "a1",
+      "name": "Every weekday at 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        540,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        760,
+        180
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-jobTitles",
+              "name": "jobTitles",
+              "value": "account executive, sales development",
+              "type": "string"
+            },
+            {
+              "id": "set-locations",
+              "name": "locations",
+              "value": "United States",
+              "type": "string"
+            },
+            {
+              "id": "set-postedWithinDays",
+              "name": "postedWithinDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "set-maxJobs",
+              "name": "maxJobs",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "set-maxSpendUsd",
+              "name": "maxSpendUsd",
+              "value": 0.25,
+              "type": "number"
+            },
+            {
+              "id": "set-emailFrom",
+              "name": "emailFrom",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "set-emailTo",
+              "name": "emailTo",
+              "value": "you@example.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Create the table if needed",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        180
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Hiring leads",
+        "columns": {
+          "column": [
+            {
+              "name": "company",
+              "type": "string"
+            },
+            {
+              "name": "newJobs",
+              "type": "number"
+            },
+            {
+              "name": "titles",
+              "type": "string"
+            },
+            {
+              "name": "places",
+              "type": "string"
+            },
+            {
+              "name": "pay",
+              "type": "string"
+            },
+            {
+              "name": "tools",
+              "type": "string"
+            },
+            {
+              "name": "link",
+              "type": "string"
+            },
+            {
+              "name": "foundOn",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Find new jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/rowlark~career-page-jobs-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "270"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $('Settings').first().json.maxSpendUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  titleKeywords: $('Settings').first().json.jobTitles.split(',').map(s => s.trim()).filter(Boolean),\n  locations: $('Settings').first().json.locations.split(',').map(s => s.trim()).filter(Boolean),\n  postedWithinDays: $('Settings').first().json.postedWithinDays,\n  maxJobs: $('Settings').first().json.maxJobs,\n  onlyNewJobs: true,\n  watchlistName: 'n8n-' + ($('Settings').first().json.jobTitles + $('Settings').first().json.locations).toLowerCase().hash('md5').slice(0, 12)\n}) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "a5",
+      "name": "Group jobs by company",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// One item per company, with its matching jobs together.\nconst jobs = $input.all().map((i) => i.json).filter((j) => j.company && j.title && j.url);\nconst names = (list, max) => { const all = [...new Set(list.filter(Boolean))]; return all.slice(0, max).join('; ') + (all.length > max ? '; +' + (all.length - max) + ' more' : ''); };\nconst pay = (j) => {\n  if (!j.salaryMin && !j.salaryMax) return '';\n  const say = (n) => Number(n).toLocaleString('en-US');\n  const range = j.salaryMin && j.salaryMax && j.salaryMin !== j.salaryMax ? say(j.salaryMin) + '-' + say(j.salaryMax) : say(j.salaryMax || j.salaryMin);\n  return [j.salaryCurrency, range, j.salaryInterval ? 'per ' + j.salaryInterval : ''].filter(Boolean).join(' ');\n};\nconst companies = new Map();\nfor (const j of jobs) companies.set(j.company, [...(companies.get(j.company) ?? []), j]);\n\nreturn [...companies.entries()]\n  .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))\n  .map(([company, open]) => ({\n    json: {\n      company,\n      newJobs: open.length,\n      titles: names(open.map((j) => j.title), 3),\n      places: names(open.map((j) => j.location), 3),\n      pay: open.map(pay).find(Boolean) ?? '',\n      tools: names(open.flatMap((j) => j.skills ?? []), 5),\n      link: open[0].url,\n      foundOn: $today.toISODate(),\n    },\n  }));"
+      }
+    },
+    {
+      "id": "a6",
+      "name": "Save companies",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        180
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Hiring leads"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "company",
+              "condition": "eq",
+              "keyValue": "={{ $json.company }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a7",
+      "name": "Write the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// One short email for the whole run.\nconst leads = $('Group jobs by company').all().map((i) => i.json);\nconst settings = $('Settings').first().json;\nconst safe = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' })[c]);\nconst url = (s) => (/^https?:\\/\\//i.test(s) ? safe(s) : '#');\nconst one = leads.length === 1;\nconst subject = leads.length + (one ? ' company is' : ' companies are') + ' hiring: ' + settings.jobTitles;\n\nconst rows = leads.map((l) => '<tr><td style=\"padding:14px 0;border-bottom:1px solid #e6e8eb\">'\n  + '<a href=\"' + url(l.link) + '\" style=\"color:#111827;font-weight:600;text-decoration:none\">' + safe(l.company) + '</a>'\n  + '<div style=\"color:#374151;margin-top:3px\">' + safe(l.titles).replaceAll('; ', '<br>') + '</div>'\n  + '<div style=\"color:#6b7280;font-size:13px;margin-top:3px\">' + [l.places, l.pay, l.tools].filter(Boolean).map(safe).join(' &nbsp;|&nbsp; ') + '</div>'\n  + '</td></tr>').join('');\n\nconst html = '<div style=\"max-width:560px;margin:0 auto;padding:24px 16px;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111827\">'\n  + '<div style=\"font-size:19px;font-weight:600\">' + safe(subject) + '</div>'\n  + '<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"margin-top:10px\">' + rows + '</table></div>';\nconst text = subject + '\\n\\n' + leads.map((l) => [l.company, l.titles, [l.places, l.pay, l.tools].filter(Boolean).join(' | '), l.link].filter(Boolean).join('\\n')).join('\\n\\n');\n\nreturn [{ json: { subject, html, text } }];"
+      }
+    },
+    {
+      "id": "a8",
+      "name": "Email the list",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2120,
+        180
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ $('Settings').first().json.emailFrom }}",
+        "toEmail": "={{ $('Settings').first().json.emailTo }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "both",
+        "html": "={{ $json.html }}",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every weekday at 8 AM": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create the table if needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the table if needed": {
+      "main": [
+        [
+          {
+            "node": "Find new jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find new jobs": {
+      "main": [
+        [
+          {
+            "node": "Group jobs by company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group jobs by company": {
+      "main": [
+        [
+          {
+            "node": "Save companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save companies": {
+      "main": [
+        [
+          {
+            "node": "Write the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the email": {
+      "main": [
+        [
+          {
+            "node": "Email the list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
